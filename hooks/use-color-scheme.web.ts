@@ -1,21 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useColorScheme as useRNColorScheme } from 'react-native';
+import { ThemeContext } from '@/src/context/ThemeContext';
 
 /**
- * To support static rendering, this value needs to be re-calculated on the client side for web
+ * Returns effective color scheme; on web, defers to client to support static rendering
  */
 export function useColorScheme() {
   const [hasHydrated, setHasHydrated] = useState(false);
+  useEffect(() => setHasHydrated(true), []);
 
-  useEffect(() => {
-    setHasHydrated(true);
-  }, []);
+  const themeContext = useContext(ThemeContext);
+  const system = useRNColorScheme();
 
-  const colorScheme = useRNColorScheme();
-
-  if (hasHydrated) {
-    return colorScheme;
-  }
-
-  return 'light';
+  if (!hasHydrated) return 'light';
+  if (themeContext) return themeContext.colorScheme;
+  return system ?? 'light';
 }

@@ -1,112 +1,182 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+/**
+ * Explore tab – browse by category
+ */
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import { useRouter } from 'expo-router';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function TabTwoScreen() {
+import { useMusic } from '@/src/context/MusicContext';
+import { loadSongs } from '@/src/utils/loadSongs';
+import type { Song } from '@/src/types';
+
+import { AddToPlaylistModal } from '@/src/components/common/AddToPlaylistModal';
+import { CategoryButton } from '@/src/components/common/CategoryButton';
+import { SongCard } from '@/src/components/common/SongCard';
+
+import {
+  FLATLIST_INITIAL_NUM_TO_RENDER,
+  FLATLIST_MAX_TO_RENDER_PER_BATCH,
+  FLATLIST_WINDOW_SIZE,
+} from '@/src/constants/performance';
+import { Colors, Layout, Spacing, Typography } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
+const SONG_ITEM_HEIGHT = 50 + Layout.screenPadding * 2;
+
+export default function ExploreScreen() {
+  const router = useRouter();
+  const { play, favorites, toggleFavorite, playlists, addToPlaylist } = useMusic();
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [addToPlaylistSong, setAddToPlaylistSong] = React.useState<Song | null>(null);
+  const scheme = useColorScheme() ?? 'light';
+  const colors = Colors[scheme];
+
+  const songs = useMemo(() => loadSongs(), []);
+  const categories = useMemo(() => {
+    const cats = new Set<string>(['All']);
+    songs.forEach((s) => s.category && cats.add(s.category));
+    return Array.from(cats);
+  }, [songs]);
+
+  const filteredSongs = useMemo(() => {
+    if (selectedCategory === 'All') return songs;
+    return songs.filter((s) => s.category === selectedCategory);
+  }, [songs, selectedCategory]);
+
+  const handleSongPress = useCallback(
+    (song: Song) => {
+      play(song);
+      router.push('/player');
+    },
+    [play, router]
+  );
+
+  const keyExtractor = useCallback((item: Song) => item.id, []);
+  const getItemLayout = useCallback(
+    (_: unknown, index: number) => ({
+      length: SONG_ITEM_HEIGHT,
+      offset: SONG_ITEM_HEIGHT * index,
+      index,
+    }),
+    []
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: Song }) => (
+      <SongCard
+        song={item}
+        onPress={handleSongPress}
+        onMenuPress={() => setAddToPlaylistSong(item)}
+        isFavorite={favorites.includes(item.id)}
+        onFavoritePress={(s) => toggleFavorite(s.id)}
+      />
+    ),
+    [handleSongPress, favorites, toggleFavorite]
+  );
+
+  const renderHeader = useCallback(
+    () => (
+      <>
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: colors.text }]}>Explore</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Browse by category
+          </Text>
+        </View>
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Categories
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryList}>
+            {categories.map((cat) => (
+              <CategoryButton
+                key={cat}
+                label={cat}
+                active={selectedCategory === cat}
+                onPress={() => setSelectedCategory(cat)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            {selectedCategory}
+          </Text>
+        </View>
+      </>
+    ),
+    [categories, selectedCategory, colors.text]
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
+      <AddToPlaylistModal
+        visible={!!addToPlaylistSong}
+        song={addToPlaylistSong}
+        playlists={playlists}
+        onSelect={addToPlaylist}
+        onClose={() => setAddToPlaylistSong(null)}
+      />
+      <FlatList
+        data={filteredSongs}
+        keyExtractor={keyExtractor}
+        getItemLayout={getItemLayout}
+        initialNumToRender={FLATLIST_INITIAL_NUM_TO_RENDER}
+        maxToRenderPerBatch={FLATLIST_MAX_TO_RENDER_PER_BATCH}
+        windowSize={FLATLIST_WINDOW_SIZE}
+        removeClippedSubviews
+        ListHeaderComponent={renderHeader}
+        renderItem={renderItem}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  container: {
+    flex: 1,
   },
-  titleContainer: {
+  listContent: {
+    paddingTop: Layout.screenPadding,
+    paddingBottom: Spacing.XL,
+  },
+  header: {
+    paddingHorizontal: Layout.screenPadding,
+    paddingBottom: Spacing.Small,
+  },
+  title: {
+    fontSize: Typography.H1.size,
+    fontWeight: Typography.H1.weight,
+  },
+  subtitle: {
+    fontSize: Typography.BodyRegular.size,
+    marginTop: Spacing.XS,
+  },
+  section: {
+    marginTop: Layout.sectionSpacing,
+    paddingHorizontal: Layout.screenPadding,
+  },
+  sectionTitle: {
+    fontSize: Typography.H2.size,
+    fontWeight: Typography.H2.weight,
+    marginBottom: Spacing.Small,
+  },
+  categoryList: {
     flexDirection: 'row',
-    gap: 8,
+    gap: Spacing.Small,
+    paddingVertical: Spacing.XS,
   },
 });

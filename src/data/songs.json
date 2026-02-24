@@ -1,0 +1,29 @@
+[
+  {
+    "id": "1",
+    "title": "Calm Night",
+    "artist": "Unknown Artist",
+    "category": "Ambient",
+    "audioFile": "song1.mp3",
+    "coverImage": "cover1.jpg",
+    "duration": 180
+  },
+  {
+    "id": "2",
+    "title": "Midnight Dreams",
+    "artist": "Night Sounds",
+    "category": "Lo-Fi",
+    "audioFile": "song2.mp3",
+    "coverImage": "cover2.jpg",
+    "duration": 210
+  },
+  {
+    "id": "3",
+    "title": "Starlight",
+    "artist": "Cosmic Vibes",
+    "category": "Chill",
+    "audioFile": "song3.mp3",
+    "coverImage": "cover3.jpg",
+    "duration": 195
+  }
+]
